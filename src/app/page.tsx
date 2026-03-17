@@ -1,65 +1,111 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import { useState, useEffect } from 'react';
+import { Business, Category } from '@/lib/types';
+import { getBusinesses, getStats } from '@/lib/data';
+import PlanogramGrid from '@/components/planogram/PlanogramGrid';
+import PackageModal from '@/components/planogram/PackageModal';
+import CategoryFilter from '@/components/filters/CategoryFilter';
+import YearSlider from '@/components/filters/YearSlider';
+import SearchBar from '@/components/filters/SearchBar';
+
+const MIN_YEAR = 2015;
+const MAX_YEAR = 2025;
+
+export default function HomePage() {
+  const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [selectedBusiness, setSelectedBusiness] = useState<Business | null>(null);
+  const [yearRange, setYearRange] = useState<[number, number]>([MIN_YEAR, MAX_YEAR]);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [stats, setStats] = useState<{
+    totalClosures: number;
+    worstYear: { year: number; count: number };
+    topCategory: { category: Category; count: number };
+    topCause: { cause: string; count: number };
+  } | null>(null);
+
+  useEffect(() => {
+    getBusinesses().then(setBusinesses);
+    getStats().then(setStats);
+  }, []);
+
+  // Listen for modal open events from related business clicks
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent).detail as Business;
+      setSelectedBusiness(detail);
+    };
+    window.addEventListener('open-package-modal', handler);
+    return () => window.removeEventListener('open-package-modal', handler);
+  }, []);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="max-w-7xl mx-auto w-full px-4 py-6">
+      {/* Filter bar */}
+      <div className="space-y-3 mb-6">
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex-1 min-w-[200px]">
+            <YearSlider
+              min={MIN_YEAR}
+              max={MAX_YEAR}
+              value={yearRange}
+              onChange={setYearRange}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </div>
+          <CategoryFilter
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+          />
         </div>
-      </main>
+
+        <SearchBar
+          value={searchQuery}
+          onChange={setSearchQuery}
+        />
+      </div>
+
+      {/* Planogram grid */}
+      <PlanogramGrid
+        businesses={businesses}
+        onBusinessClick={setSelectedBusiness}
+        yearRange={yearRange}
+        selectedCategory={selectedCategory}
+        searchQuery={searchQuery}
+      />
+
+      {/* Stats bar */}
+      {stats && (
+        <div className="mt-8 pt-6 border-t border-[#2a2520]">
+          <div className="flex flex-wrap justify-center gap-6 text-center">
+            <StatItem label="Total Closures" value={stats.totalClosures.toString()} />
+            <StatItem label="Worst Year" value={`${stats.worstYear.year} (${stats.worstYear.count})`} />
+            <StatItem label="Most Affected" value={stats.topCategory.category.replace('_', ' ')} />
+            <StatItem label="Top Cause" value={stats.topCause.cause.replace('_', ' ')} />
+          </div>
+        </div>
+      )}
+
+      {/* Package modal */}
+      <PackageModal
+        business={selectedBusiness}
+        onClose={() => setSelectedBusiness(null)}
+        allBusinesses={businesses}
+      />
+    </div>
+  );
+}
+
+function StatItem({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p
+        className="text-lg md:text-xl font-bold text-[#E8E0D0] capitalize"
+        style={{ fontFamily: '"Oswald", system-ui, sans-serif' }}
+      >
+        {value}
+      </p>
+      <p className="text-[10px] uppercase tracking-wider text-[#6B6056]">{label}</p>
     </div>
   );
 }
