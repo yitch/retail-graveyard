@@ -10,7 +10,7 @@
 
 **Retail Graveyard** is a web application that visualizes the death of Singapore's F&B businesses as products on a supermarket planogram shelf. Each defunct business is a "product package" sitting on a shelf, organized by year of death.
 
-Think of it as walking down a haunted NTUC aisle at 11:47pm -- except every product on the shelf is a business that didn't make it. The fluorescent lights are flickering. The muzak is playing *Taps*. Someone left a half-eaten prata on Shelf 2020.
+Think of it as walking down a haunted NTUC Fairprice aisle at 11:47pm -- except every product on the shelf is a business that didn't make it. The fluorescent lights are flickering. The muzak is playing *Taps*. Someone left a half-eaten prata on Shelf 2020.
 
 **52 dead businesses. 8 categories. 1 island's worth of broken dreams.**
 
